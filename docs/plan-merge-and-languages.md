@@ -54,6 +54,19 @@ moving code around, not rewriting it.
 6. **Tests.** Merge the two offline render harnesses into one that renders every area × mode × language (5), so a missing
    key or a broken page shows up before a push.
 
+## Search engines (requested 7 Dec 2026)
+
+Hash routes (`#/pistes`) are invisible to search engines, so pages get real paths, pre-built as static HTML:
+
+- `/<area>/` weather (FR), `/<area>/pistes/` runs; other languages under `/en/`, `/de/`, `/it/`, `/nl/`
+  (`/en/la-clusaz/pistes/`). Later: one page per run (`/la-clusaz/pistes/<run>/`), a few hundred per area.
+- A generator script (run by the bots) writes every page with its own `<title>`, description, canonical link,
+  `hreflang` alternates, Open Graph tags, JSON-LD (`Place` / `SkiResort`, `Dataset` for the measurements), and a
+  short pre-rendered text: today's forecast bulletin and key figures, so the page has content before JavaScript runs.
+- `sitemap.xml` and `robots.txt` at the site root; the site is registered in Google Search Console (by the owner:
+  it needs their Google account) and Bing Webmaster Tools.
+- A custom domain would rank better than a `github.io` sub-path; optional, the owner's call later.
+
 ## Phases
 
 | # | Work | Sessions | Visible change |
@@ -78,10 +91,12 @@ Five to six sessions in all. Phases 1 and 4 can run in parallel with phase 2.
 - **Two bots, one repo.** Hourly and monthly commits to `data/` must not collide. Each workflow touches only its own
   files, and both run `git pull --rebase`.
 
-## Decisions needed from you
+## Decisions (7 Dec 2026)
 
-1. **Repo and site name.** It's the public URL `hlantuit.github.io/<name>/`. Suggestions: `alpes-neige`, `neige-alpes`,
-   `skimeteo-alpes`.
-2. **I create the repo in your Chrome, as before?** (create, push, Pages, Actions write permission)
-3. **Should the old four URLs redirect to the new site, or stay as they are?**
-4. **German:** Swiss Standard German only (recommended), or with a few Swiss German touches in headings?
+1. Repo and site: **alps-snow** (`hlantuit.github.io/alps-snow/`), English name.
+2. Created by Claude in the owner's Chrome (create, push, Pages, Actions write permission).
+3. The four old sites redirect to the matching pages of the new site once it works.
+4. German: Swiss Standard German (de-CH) only.
+5. Phase 1 done in the two La Clusaz repos only (clusaz-pistes 0ffe9c5, clusaz-meteo 0a52ff5): they are the base of the
+   merge; Le Corbier / Sybelles join as config entries in phase 3. Other languages are gettext-style dictionaries
+   keyed by the French text, not opaque keys.
