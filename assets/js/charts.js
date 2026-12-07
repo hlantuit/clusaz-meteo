@@ -230,7 +230,7 @@ export function meteogram(el, data) {
           row(t('leg.snow'), `${fmt(d.cm, 1)} cm`, COLORS.snow) + row(t('leg.rain'), `${fmt(d.rain, 1)} mm`, COLORS.rain) +
           row(t('now.snowline'), d.line !== null ? `${fmt(Math.round(d.line / 50) * 50)} m` : '–') +
           row(t('now.wind'), `${fmt(d.wind, 0)} / ${fmt(d.gust, 0)} km/h`) +
-          (o ? row(L('Mesuré St-Jean', 'Measured St-Jean'), `${fmt(o.t, 1)} °C · ${fmt(o.rr, 1)} mm${o.hs !== null && o.hs !== undefined ? ` · ${fmt(o.hs, 0)} cm` : ''}`, COLORS.obs) : '') +
+          (o ? row(L('Mesuré {0}', 'Measured {0}', SITE.auto.short), `${fmt(o.t, 1)} °C · ${fmt(o.rr, 1)} mm${o.hs !== null && o.hs !== undefined ? ` · ${fmt(o.hs, 0)} cm` : ''}`, COLORS.obs) : '') +
           `<div class="tt-row" style="margin-top:4px"><span>${t('misc.lead')}</span><b>${d.n} ${L('modèles', 'models')}</b></div>`);
       })
       .on('pointerleave', () => { cross.attr('opacity', 0); hideTip(); });
@@ -606,7 +606,7 @@ export function archiveDepth(el, seasons) {
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
       .on('pointermove', evt => {
         const [mx] = d3.pointer(evt); const i = Math.max(0, Math.min(n - 1, Math.round((+x.invert(mx) - base) / 864e5)));
-        showTip(evt, `<div class="tt-title">${fmtUtc(X(i), { day: 'numeric', month: 'long' })}</div>` + seasons.map((s, k) => row(s.label + (s.source === 'auto' ? " (St-Jean)" : ''), s.values[i] !== null && s.values[i] !== undefined ? `${fmt(s.values[i], 0)} cm` : (s.filled[i] !== null ? `≈ ${fmt(s.filled[i], 0)} cm` : '–'), s.current ? COLORS.snow : pal[k % pal.length])).join(''));
+        showTip(evt, `<div class="tt-title">${fmtUtc(X(i), { day: 'numeric', month: 'long' })}</div>` + seasons.map((s, k) => row(s.label + (s.source === 'auto' ? ` (${SITE.auto.short})` : ''), s.values[i] !== null && s.values[i] !== undefined ? `${fmt(s.values[i], 0)} cm` : (s.filled[i] !== null ? `≈ ${fmt(s.filled[i], 0)} cm` : '–'), s.current ? COLORS.snow : pal[k % pal.length])).join(''));
       }).on('pointerleave', hideTip);
   });
 }
