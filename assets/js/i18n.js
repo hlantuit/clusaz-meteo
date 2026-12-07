@@ -68,8 +68,23 @@ const STR = {
   },
 };
 
+// Inline strings: L('fr', 'en', ...args) with constant French and English text and {0}, {1}… placeholders filled from
+// args. Other languages are looked up by the French text in dictionaries registered with addDict (gettext style),
+// falling back to English. Lin(lang, …) is the same with an explicit language (bulletin.js also runs in Node).
+// P(obj) picks obj[lang] from a {fr, en, …} config object, falling back to English.
+export const LANGS = ['fr', 'en'];
+export const LOCALE = { fr: 'fr-FR', en: 'en-GB', de: 'de-CH', it: 'it-IT', nl: 'nl-NL' };
+const DICT = {};
+export const addDict = (l, d) => Object.assign(DICT[l] ??= {}, d);
+export const Lin = (l, fr, en, ...args) => {
+  const s = l === 'fr' ? fr : l === 'en' ? en : DICT[l]?.[fr] ?? en;
+  return args.length ? s.replace(/\{(\d+)\}/g, (_, i) => args[i]) : s;
+};
+
 let lang = 'fr';
-try { const saved = localStorage.getItem('clusaz.lang'); if (saved === 'en' || saved === 'fr') lang = saved; } catch (e) { /* private mode */ }
+try { const saved = localStorage.getItem('clusaz.lang'); if (LANGS.includes(saved)) lang = saved; } catch (e) { /* private mode or Node */ }
+export const L = (fr, en, ...args) => Lin(lang, fr, en, ...args);
+export const P = o => (o == null ? o : o[lang] ?? o.en);
 
 export function getLang() { return lang; }
 export function setLang(l) {
@@ -80,10 +95,10 @@ export function setLang(l) {
 // Elevation as text: '1 550 m' / '1,550 m'
 export const zm = z => `${fmt(z, 0)} m`;
 const fill = s => s.replace(/\{(site|at|base|top|topName|region|nivoAt|nivoOf|nivoZ|auto|autoOf|autoZ|autoKm)\}/g, (_, k) => ({
-  site: SITE.name, at: SITE.at[lang], base: zm(SITE.base.z), top: zm(SITE.top.z), topName: SITE.top.name, region: SITE.region[lang],
-  nivoAt: SITE.nivo.at[lang], nivoOf: SITE.nivo.of.fr, nivoZ: zm(SITE.nivo.elev), auto: SITE.auto.name, autoOf: SITE.auto.of.fr, autoZ: zm(SITE.auto.elev), autoKm: SITE.auto.km,
+  site: SITE.name, at: P(SITE.at), base: zm(SITE.base.z), top: zm(SITE.top.z), topName: SITE.top.name, region: P(SITE.region),
+  nivoAt: P(SITE.nivo.at), nivoOf: SITE.nivo.of.fr, nivoZ: zm(SITE.nivo.elev), auto: SITE.auto.name, autoOf: SITE.auto.of.fr, autoZ: zm(SITE.auto.elev), autoKm: SITE.auto.km,
 })[k]);
-export function t(key) { return fill((STR[lang] && STR[lang][key]) || STR.fr[key] || key); }
+export function t(key) { return fill(STR[lang]?.[key] || STR.en[key] || STR.fr[key] || key); }
 export function applyStatic(root = document) {
   root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
 }
@@ -92,9 +107,9 @@ export function applyStatic(root = document) {
 export function fmt(v, digits = 0) {
   if (v === null || v === undefined || Number.isNaN(v)) return '–';
   const f = 10 ** digits; v = Math.round(v * f) / f; if (Object.is(v, -0) || v === 0) v = 0;
-  return new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v);
+  return new Intl.NumberFormat(LOCALE[lang], { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v);
 }
-export function locale() { return lang === 'fr' ? 'fr-FR' : 'en-GB'; }
+export function locale() { return LOCALE[lang]; }
 export function fmtDay(d, opts = { weekday: 'short', day: 'numeric' }) {
   return new Intl.DateTimeFormat(locale(), { ...opts, timeZone: 'Europe/Paris' }).format(d);
 }

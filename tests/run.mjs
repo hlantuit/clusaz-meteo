@@ -40,6 +40,8 @@ if (process.env.SNOWNOW) { await page.click('input[value="depth"]'); await page.
 if (process.env.DAY) { await page.click(`.day[data-d="${process.env.DAY}"]`); await page.waitForTimeout(2000); }
 if (process.env.CUMUL) { await page.click('.seg-mini button[data-c="1"]'); await page.waitForTimeout(2000); }
 if (process.env.PROBE) console.log('PROBE', await page.evaluate(process.env.PROBE));
+// TEXT=1: write the page's text (visible text, then all text incl. hidden panels and SVG labels) to diff a refactor
+if (process.env.TEXT) fs.writeFileSync(`${out}/text.txt`, await page.evaluate(() => [document.title, document.body.innerText, '-----', document.body.textContent.replace(/\s+/g, ' ')].join('\n')));
 await page.screenshot({ path: `${out}/hero.png` });
 if (!process.env.HERO_ONLY) {
   await page.screenshot({ path: `${out}/full.png`, fullPage: true, timeout: 180000 });

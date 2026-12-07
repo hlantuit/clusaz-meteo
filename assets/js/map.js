@@ -1,6 +1,6 @@
 // Relief map (2D and 3D) built only from free IGN services, OpenStreetMap and Copernicus Sentinel-2.
 import { SITE, API, COLORS } from './config.js';
-import { t, fmt, getLang } from './i18n.js';
+import { t, fmt, getLang, L } from './i18n.js';
 
 const maplibregl = window.maplibregl;
 
@@ -219,9 +219,11 @@ export function createMap(container, { onReady } = {}) {
     container, attributionControl: false, maxPitch: 78,
     // The map spans the full width: page scrolling must not zoom it (Ctrl + wheel, or two fingers, does)
     cooperativeGestures: true,
-    locale: getLang() === 'fr'
-      ? { 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + molette pour zoomer sur la carte', 'CooperativeGesturesHandler.MacHelpText': '⌘ + molette pour zoomer sur la carte', 'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte' }
-      : { 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + scroll to zoom the map', 'CooperativeGesturesHandler.MacHelpText': '⌘ + scroll to zoom the map', 'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map' },
+    locale: {
+      'CooperativeGesturesHandler.WindowsHelpText': L('Ctrl + molette pour zoomer sur la carte', 'Ctrl + scroll to zoom the map'),
+      'CooperativeGesturesHandler.MacHelpText': L('⌘ + molette pour zoomer sur la carte', '⌘ + scroll to zoom the map'),
+      'CooperativeGesturesHandler.MobileHelpText': L('Deux doigts pour déplacer la carte', 'Use two fingers to move the map'),
+    },
     center: SITE.map.center, zoom: SITE.map.zoom, minZoom: 10.8, maxZoom: 17,
     maxBounds: [[bounds[0] - 0.05, bounds[1] - 0.04], [bounds[2] + 0.05, bounds[3] + 0.04]],
     style: {
@@ -307,7 +309,7 @@ export function createMap(container, { onReady } = {}) {
         stops.length = 0; keep.sort((a, b) => a[0] - b[0]).forEach(s => stops.push(s));
       }
       map.setPaintProperty('relief', 'color-relief-color', reliefExpr(stops));
-      updateLabelValues(state, z => { const v = interp(amounts, z); return v < 0.5 ? (getLang() === 'fr' ? 'sans neige' : 'no snow') : `${fmt(v, 0)} cm`; });
+      updateLabelValues(state, z => { const v = interp(amounts, z); return v < 0.5 ? (L('sans neige', 'no snow')) : `${fmt(v, 0)} cm`; });
     },
     // Snow line: terrain above the line in snow white, below in rain blue
     setSnowLine(lineZ) {
@@ -318,7 +320,7 @@ export function createMap(container, { onReady } = {}) {
         stops.push([z, c]);
       }
       map.setPaintProperty('relief', 'color-relief-color', reliefExpr(stops));
-      updateLabelValues(state, z => (z >= lineZ ? (getLang() === 'fr' ? 'neige' : 'snow') : (getLang() === 'fr' ? 'pluie' : 'rain')));
+      updateLabelValues(state, z => (z >= lineZ ? (L('neige', 'snow')) : (L('pluie', 'rain'))));
     },
     // Latest clear Sentinel-2 image (true colour), as an overlay on top of any snow layer
     setSatellite(on) {

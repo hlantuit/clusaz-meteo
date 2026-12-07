@@ -85,6 +85,18 @@ French by default, English via a toggle (localStorage `clusaz.lang`).
   snow line sunny slopes 39 % observed vs 45 % modelled, shady 77 % vs 66 % (as at Corbier, the model has too little
   sunny/shady contrast).
 
+## Text and languages (phase 1 of `docs/plan-merge-and-languages.md`, 7 Dec 2026)
+
+- Keyed strings: `t('key')` / `data-i18n` (table in `i18n.js`). Inline strings: `L('fr', 'en', ...args)` with **constant**
+  French and English text and `{0}`, `{1}`… placeholders (FR and EN may use different args); `Lin(lang, …)` in
+  `bulletin.js`, which also runs in Node. `P(obj)` picks the current language from a `{fr, en}` config object.
+- Other languages (DE / IT / NL planned) will be dictionaries keyed by the French text (`addDict`), falling back to
+  English; number and date formats go through `LOCALE` / `locale()`.
+- `node scripts/i18n-catalogue.mjs [out.json]` lists every inline string and fails on non-constant `L()` text.
+- `TEXT=1` on the render test writes the page text to `<outdir>/text.txt`. The test reads live forecasts, so compare
+  two runs with digits masked (`sed 's/[0-9]/#/g'`).
+- Known: map place labels keep the number format of the language active when the map loaded.
+
 ## Architecture, data sources, workflow, testing
 
 As in corbier-meteo (see its CLAUDE.md): static ES modules, `assets/js/{app,config,data,snowpack,bulletin,charts,map,i18n}.js`,

@@ -1,5 +1,5 @@
 // D3 charts. Every chart re-renders on resize and language change through `mount()`.
-import { t, fmt, getLang } from './i18n.js';
+import { t, fmt, getLang, L, P, locale } from './i18n.js';
 import { COLORS, SITE, MODELS } from './config.js';
 
 const d3 = window.d3;
@@ -36,7 +36,6 @@ export function paris(ms) {
   }
   return ms + offCache.get(h);
 }
-const locale = () => (getLang() === 'fr' ? 'fr-FR' : 'en-GB');
 const fmtUtc = (ms, o) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(ms));
 const dayLabel = ms => fmtUtc(ms, { weekday: 'short', day: 'numeric' });
 const hourLabel = ms => fmtUtc(ms, { hour: '2-digit', minute: '2-digit' });
@@ -45,8 +44,8 @@ const hourLabel = ms => fmtUtc(ms, { hour: '2-digit', minute: '2-digit' });
 export function solarElevation(ms, lat = SITE.lat, lon = SITE.lon) {
   const d = new Date(ms); const rad = Math.PI / 180;
   const jd = ms / 864e5 + 2440587.5; const n = jd - 2451545.0;
-  const L = (280.46 + 0.9856474 * n) % 360; const g = (357.528 + 0.9856003 * n) % 360;
-  const lambda = L + 1.915 * Math.sin(g * rad) + 0.02 * Math.sin(2 * g * rad);
+  const ml = (280.46 + 0.9856474 * n) % 360; const g = (357.528 + 0.9856003 * n) % 360;
+  const lambda = ml + 1.915 * Math.sin(g * rad) + 0.02 * Math.sin(2 * g * rad);
   const eps = 23.439 - 0.0000004 * n;
   const dec = Math.asin(Math.sin(eps * rad) * Math.sin(lambda * rad));
   const ra = Math.atan2(Math.cos(eps * rad) * Math.sin(lambda * rad), Math.cos(lambda * rad));
@@ -160,7 +159,7 @@ export function meteogram(el, data) {
           const hs = O.filter(o => o.hs !== null && o.hs !== undefined); let lo = hs.length ? hs[0].hs : 0, rise = 0; hs.forEach(o => { lo = Math.min(lo, o.hs); rise = Math.max(rise, o.hs - lo); });
           const rr = d3.sum(O, o => o.rr || 0);
           g.append('text').attr('class', 'tick').attr('x', x(paris(t0)) + 6).attr('y', p.y0 + 10).attr('fill', COLORS.obs)
-            .text(getLang() === 'fr' ? `mesuré : ${fmt(rr, 0)} mm${rise >= 2 ? ` · +${fmt(rise, 0)} cm` : ''}` : `measured: ${fmt(rr, 0)} mm${rise >= 2 ? ` · +${fmt(rise, 0)} cm` : ''}`);
+            .text(L('mesuré : {0} mm{1}', 'measured: {0} mm{1}', fmt(rr, 0), rise >= 2 ? ` · +${fmt(rise, 0)} cm` : ''));
         }
         g.selectAll('rect.rain').data(bars).join('rect').attr('x', d => px(d) - bw).attr('width', bw).attr('y', d => yy(d.rain)).attr('height', d => Math.max(0, yy(0) - yy(d.rain))).attr('fill', COLORS.rain).attr('rx', 1.5);
         g.selectAll('rect.snow').data(bars).join('rect').attr('x', d => px(d) - bw).attr('width', bw).attr('y', d => yy(d.p)).attr('height', d => Math.max(0, yy(d.rain) - yy(d.p) - (d.rain > 0.02 ? 1 : 0))).attr('fill', COLORS.snow).attr('rx', 1.5);
@@ -202,12 +201,12 @@ export function meteogram(el, data) {
         p.y = yy;
       }
       if (p.key === 'cloud') {
-        const rows = [['cloudHigh', 'H'], ['cloudMid', 'M'], ['cloudLow', 'B']];
+        const rows = [['cloudHigh', L('H', 'H')], ['cloudMid', L('M', 'M')], ['cloudLow', L('B', 'L')]];
         const rh = (p.y1 - p.y0) / 3; const cw = Math.max(1, x(paris(now + HOUR)) - x(paris(now)));
         rows.forEach(([k, lab], ri) => {
           g.selectAll(`rect.c${ri}`).data(A).join('rect').attr('x', d => px(d) - cw).attr('width', cw + 0.5).attr('y', p.y0 + ri * rh).attr('height', rh - 2)
             .attr('fill', '#c9d6ea').attr('opacity', d => ((d[k] || 0) / 100) * 0.85);
-          g.append('text').attr('class', 'tick').attr('x', m.l - 10).attr('y', p.y0 + ri * rh + rh / 2 + 3).attr('text-anchor', 'end').text(getLang() === 'fr' ? lab : lab.replace('B', 'L'));
+          g.append('text').attr('class', 'tick').attr('x', m.l - 10).attr('y', p.y0 + ri * rh + rh / 2 + 3).attr('text-anchor', 'end').text(lab);
         });
       }
     }
@@ -216,7 +215,7 @@ export function meteogram(el, data) {
       .call(d3.axisBottom(x).ticks(d3.utcHour.every(W < 600 ? 12 : 6)).tickSize(0).tickPadding(6).tickFormat(d => hourLabel(+d))).call(s => s.select('.domain').remove());
     // now marker
     root.append('line').attr('class', 'now-line').attr('x1', x(paris(now))).attr('x2', x(paris(now))).attr('y1', 30).attr('y2', H - m.b);
-    root.append('text').attr('class', 'now-text').attr('x', x(paris(now)) + 5).attr('y', 26).text(getLang() === 'fr' ? 'MAINTENANT' : 'NOW');
+    root.append('text').attr('class', 'now-text').attr('x', x(paris(now)) + 5).attr('y', 26).text(L('MAINTENANT', 'NOW'));
     // hover
     const cross = root.append('line').attr('stroke', COLORS.ink).attr('stroke-width', 1).attr('opacity', 0).attr('y1', m.t).attr('y2', H - m.b);
     const bis = d3.bisector(d => paris(d.time)).center;
@@ -231,8 +230,8 @@ export function meteogram(el, data) {
           row(t('leg.snow'), `${fmt(d.cm, 1)} cm`, COLORS.snow) + row(t('leg.rain'), `${fmt(d.rain, 1)} mm`, COLORS.rain) +
           row(t('now.snowline'), d.line !== null ? `${fmt(Math.round(d.line / 50) * 50)} m` : '–') +
           row(t('now.wind'), `${fmt(d.wind, 0)} / ${fmt(d.gust, 0)} km/h`) +
-          (o ? row(getLang() === 'fr' ? 'Mesuré St-Jean' : 'Measured St-Jean', `${fmt(o.t, 1)} °C · ${fmt(o.rr, 1)} mm${o.hs !== null && o.hs !== undefined ? ` · ${fmt(o.hs, 0)} cm` : ''}`, COLORS.obs) : '') +
-          `<div class="tt-row" style="margin-top:4px"><span>${t('misc.lead')}</span><b>${d.n} ${getLang() === 'fr' ? 'modèles' : 'models'}</b></div>`);
+          (o ? row(L('Mesuré St-Jean', 'Measured St-Jean'), `${fmt(o.t, 1)} °C · ${fmt(o.rr, 1)} mm${o.hs !== null && o.hs !== undefined ? ` · ${fmt(o.hs, 0)} cm` : ''}`, COLORS.obs) : '') +
+          `<div class="tt-row" style="margin-top:4px"><span>${t('misc.lead')}</span><b>${d.n} ${L('modèles', 'models')}</b></div>`);
       })
       .on('pointerleave', () => { cross.attr('opacity', 0); hideTip(); });
   });
@@ -317,15 +316,15 @@ export function ensembleDaily(el, st, now, past = []) {
       dayTicks(cx, dt, k - obs.length);
       g.append('rect').attr('x', x(o.d)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
         .on('pointermove', evt => showTip(evt, `<div class="tt-title">${fmtUtc(+dt, { weekday: 'long', day: 'numeric', month: 'long' })}</div>` +
-          row(getLang() === 'fr' ? 'Neige fraîche mesurée' : 'Measured fresh snow', `${fmt(o.cm, 0)} cm`, COLORS.obs) +
-          (o.mm !== null && o.mm !== undefined ? row(getLang() === 'fr' ? 'Précipitations' : 'Precipitation', `${fmt(o.mm, 1)} mm`) : '') +
-          `<div class="tt-row" style="margin-top:4px"><span>${o.src === 'corbier' ? (getLang() === 'fr' ? `Relevé ${SITE.nivo.of.fr}, ${SITE.nivo.elev} m` : `${SITE.nivo.name} report, ${SITE.nivo.elev} m`) : (getLang() === 'fr' ? `Hausse de la hauteur de neige, ${SITE.auto.short}` : `Rise of snow depth, ${SITE.auto.short}`)}</span></div>`))
+          row(L('Neige fraîche mesurée', 'Measured fresh snow'), `${fmt(o.cm, 0)} cm`, COLORS.obs) +
+          (o.mm !== null && o.mm !== undefined ? row(L('Précipitations', 'Precipitation'), `${fmt(o.mm, 1)} mm`) : '') +
+          `<div class="tt-row" style="margin-top:4px"><span>${o.src === 'corbier' ? (L('Relevé {0}, {1} m', '{2} report, {1} m', P(SITE.nivo.of), SITE.nivo.elev, SITE.nivo.name)) : (L('Hausse de la hauteur de neige, {0}', 'Rise of snow depth, {0}', SITE.auto.short))}</span></div>`))
         .on('pointerleave', hideTip);
     });
     if (obs.length) {
       const xs = x(days[0].d) - x.step() * x.paddingInner() / 2 - 1;
       g.append('line').attr('x1', xs).attr('x2', xs).attr('y1', m.t - 2).attr('y2', H - m.b + 6).attr('stroke', COLORS.ink3).attr('stroke-dasharray', '3 3');
-      g.append('text').attr('class', 'ref-text').attr('x', xs - 6).attr('y', m.t - 8).attr('text-anchor', 'end').attr('fill', COLORS.obs).text(getLang() === 'fr' ? 'mesuré' : 'measured');
+      g.append('text').attr('class', 'ref-text').attr('x', xs - 6).attr('y', m.t - 8).attr('text-anchor', 'end').attr('fill', COLORS.obs).text(L('mesuré', 'measured'));
     }
     days.forEach(o => {
       const cx = x(o.d) + x.bandwidth() / 2; const q = o.q;
@@ -500,22 +499,22 @@ export function verificationTable(el, verif, metric) {
   }[metric];
   const leads = [0, 1, 2, 3, 4, 5, 6, 7];
   const ramp = d3.scaleSequential(d3.interpolateRgbBasis(['#14233a', '#1b64be', '#338ced', '#84b9f3', '#dff3ff'])).domain(M.better === 'low' ? [M.dom[1], M.dom[0]] : M.dom).clamp(true);
-  const best = leads.map(L => {
-    const v = order.filter(id => !id.startsWith('mean')).map(id => verif.scores[id] && verif.scores[id][L] ? M.get(verif.scores[id][L]) : null).filter(x => x !== null && x !== undefined);
+  const best = leads.map(ld => {
+    const v = order.filter(id => !id.startsWith('mean')).map(id => verif.scores[id] && verif.scores[id][ld] ? M.get(verif.scores[id][ld]) : null).filter(x => x !== null && x !== undefined);
     return v.length ? (M.better === 'low' ? Math.min(...v) : Math.max(...v)) : null;
   });
-  let html = `<table class="vtable"><thead><tr><th></th>${leads.map(L => `<th>${getLang() === 'fr' ? 'J' : 'D'}${L === 0 ? '0' : '+' + L}</th>`).join('')}</tr></thead><tbody>`;
+  let html = `<table class="vtable"><thead><tr><th></th>${leads.map(ld => `<th>${L('J', 'D')}${ld === 0 ? '0' : '+' + ld}</th>`).join('')}</tr></thead><tbody>`;
   order.forEach(id => {
     if (!verif.scores[id]) return;
     const lab = verif.models[id] || [id, ''];
     const isBlend = id.startsWith('mean');
-    const name = isBlend ? (id === 'mean_hires' ? (getLang() === 'fr' ? 'Moyenne modèles km' : 'Km-scale average') : (getLang() === 'fr' ? 'Moyenne tous modèles' : 'All-model average')) : lab[0];
+    const name = isBlend ? (id === 'mean_hires' ? (L('Moyenne modèles km', 'Km-scale average')) : (L('Moyenne tous modèles', 'All-model average'))) : lab[0];
     html += `<tr class="${isBlend ? 'blend' : ''}${id === 'mean_hires' ? ' sep' : ''}"><th class="row">${name}<small>${isBlend ? '' : lab[1]}</small></th>`;
-    leads.forEach((L, li) => {
-      const s = verif.scores[id][L]; const v = s ? M.get(s) : null;
+    leads.forEach((ld, li) => {
+      const s = verif.scores[id][ld]; const v = s ? M.get(s) : null;
       if (v === null || v === undefined) { html += '<td class="na">·</td>'; return; }
       const bg = ramp(v); const lum = d3.hsl(bg).l; const isBest = !isBlend && best[li] !== null && v === best[li];
-      html += `<td style="background:${bg};color:${lum > 0.55 ? '#071020' : '#eaf1fb'};${isBest ? 'box-shadow:0 0 0 2px #ffffff inset;' : ''}" title="${name} · ${L}">${fmt(v, M.digits)}</td>`;
+      html += `<td style="background:${bg};color:${lum > 0.55 ? '#071020' : '#eaf1fb'};${isBest ? 'box-shadow:0 0 0 2px #ffffff inset;' : ''}" title="${name} · ${ld}">${fmt(v, M.digits)}</td>`;
     });
     html += '</tr>';
   });
@@ -628,7 +627,7 @@ export function archiveTotals(el, clim) {
     svg.append('g').selectAll('rect').data(d).join('rect')
       .attr('x', w => x(w.year) + (x.bandwidth() - bw) / 2).attr('width', bw).attr('y', w => y(w.snow)).attr('height', w => y(0) - y(w.snow)).attr('rx', Math.min(2, bw / 3))
       .attr('fill', w => (w.partial ? 'rgba(223,243,255,.35)' : '#338ced')).attr('opacity', w => (w.partial ? 1 : 0.9))
-      .on('pointermove', (evt, w) => showTip(evt, `<div class="tt-title">${getLang() === 'fr' ? 'Hiver' : 'Winter'} ${w.year - 1}-${String(w.year).slice(2)}${w.partial ? (getLang() === 'fr' ? ' (en cours)' : ' (so far)') : ''}</div>` + row(t('leg.snow'), `${fmt(w.snow, 0)} cm`, '#338ced') + row('T déc.–fév.', `${fmt(w.tdjf, 1)} °C`)))
+      .on('pointermove', (evt, w) => showTip(evt, `<div class="tt-title">${L('Hiver', 'Winter')} ${w.year - 1}-${String(w.year).slice(2)}${w.partial ? (L(' (en cours)', ' (so far)')) : ''}</div>` + row(t('leg.snow'), `${fmt(w.snow, 0)} cm`, '#338ced') + row('T déc.–fév.', `${fmt(w.tdjf, 1)} °C`)))
       .on('pointerleave', hideTip);
     // linear trend on complete winters
     const full = d.filter(w => !w.partial);
@@ -637,7 +636,7 @@ export function archiveTotals(el, clim) {
     svg.append('line').attr('x1', x(x0) + x.bandwidth() / 2).attr('x2', x(x1) + x.bandwidth() / 2).attr('y1', y(reg.a + reg.b * x0)).attr('y2', y(reg.a + reg.b * x1)).attr('stroke', COLORS.warm).attr('stroke-width', 2);
     const perDec = reg.b * 10; const rel = perDec / d3.mean(full, w => w.snow) * 100;
     svg.append('text').attr('class', 'tick').attr('x', W - m.r).attr('y', m.t + 4).attr('text-anchor', 'end').attr('fill', COLORS.ink).style('font-weight', 700)
-      .text(`${getLang() === 'fr' ? 'Tendance' : 'Trend'} ${perDec > 0 ? '+' : ''}${fmt(perDec, 0)} cm / ${getLang() === 'fr' ? 'décennie' : 'decade'} (${rel > 0 ? '+' : ''}${fmt(rel, 0)} %)`);
+      .text(`${L('Tendance', 'Trend')} ${perDec > 0 ? '+' : ''}${fmt(perDec, 0)} cm / ${L('décennie', 'decade')} (${rel > 0 ? '+' : ''}${fmt(rel, 0)} %)`);
   });
 }
 function linreg(xs, ys) {
@@ -656,7 +655,7 @@ export function winterStripes(el, clim) {
     const ext = d3.max(d, w => Math.abs(w.tdjf - ref));
     const col = d3.scaleDiverging(d3.interpolateRgbBasis(['#0e3d7e', '#2370cd', '#84b9f3', '#383838', '#f18a59', '#dc3c3d', '#7a1416'])).domain([-ext, 0, ext]);
     svg.append('g').selectAll('rect').data(d).join('rect').attr('x', w => x(w.year)).attr('width', x.bandwidth() + 0.6).attr('y', 0).attr('height', H).attr('fill', w => col(w.tdjf - ref))
-      .on('pointermove', (evt, w) => showTip(evt, `<div class="tt-title">${getLang() === 'fr' ? 'Hiver' : 'Winter'} ${w.year - 1}-${String(w.year).slice(2)}</div>` + row(getLang() === 'fr' ? 'Temp. moy. déc.–fév.' : 'Mean temp. Dec–Feb', `${fmt(w.tdjf, 1)} °C`) + row(getLang() === 'fr' ? 'Écart 1971–2000' : 'vs 1971–2000', `${w.tdjf - ref > 0 ? '+' : ''}${fmt(w.tdjf - ref, 1)} °C`)))
+      .on('pointermove', (evt, w) => showTip(evt, `<div class="tt-title">${L('Hiver', 'Winter')} ${w.year - 1}-${String(w.year).slice(2)}</div>` + row(L('Temp. moy. déc.–fév.', 'Mean temp. Dec–Feb'), `${fmt(w.tdjf, 1)} °C`) + row(L('Écart 1971–2000', 'vs 1971–2000'), `${w.tdjf - ref > 0 ? '+' : ''}${fmt(w.tdjf - ref, 1)} °C`)))
       .on('pointerleave', hideTip);
     svg.append('text').attr('class', 'tick').attr('x', 0).attr('y', H + 16).text(d[0].year);
     svg.append('text').attr('class', 'tick').attr('x', W).attr('y', H + 16).attr('text-anchor', 'end').text(d[d.length - 1].year);
