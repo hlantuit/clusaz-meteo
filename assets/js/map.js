@@ -253,7 +253,7 @@ export function createMap(container, { onReady } = {}) {
         { id: 'lifts-casing', type: 'line', source: 'lifts', paint: { 'line-color': 'rgba(3,6,12,.85)', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 5] } },
         { id: 'lifts', type: 'line', source: 'lifts', paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 16, 2] } },
         { id: 'buildings', type: 'fill-extrusion', source: 'buildings', minzoom: 12, paint: {
-          'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 3, '#c9d6ea', 20, '#e9f0fb', 45, '#ffffff'],
+          'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 3, '#6b6359', 20, '#82786b', 45, '#978c7e'],
           'fill-extrusion-height': ['coalesce', ['get', 'h'], 6], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } },
       ],
       sky: { 'sky-color': '#0a1430', 'horizon-color': '#24375c', 'fog-color': '#0b1220', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.75, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 12, 0] },
@@ -394,7 +394,7 @@ async function loadVectors(map) {
     let fc = await baked('buildings.geojson');
     if (!fc) {
       try {
-        const j = await (await fetch(wfs('BDTOPO_V3:batiment', '45.15,6.12,45.32,6.36', 'geometrie,hauteur,nombre_d_etages,usage_1'))).json();
+        const j = await (await fetch(wfs('BDTOPO_V3:batiment', '45.84,6.35,45.99,6.54', 'geometrie,hauteur,nombre_d_etages,usage_1'))).json();
         fc = { type: 'FeatureCollection', features: j.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { h: f.properties.hauteur || (f.properties.nombre_d_etages ? f.properties.nombre_d_etages * 3 : 6), u: f.properties.usage_1 } })) };
       } catch (e) { console.warn('buildings', e); }
     }
@@ -405,7 +405,7 @@ async function loadVectors(map) {
     let fc = await baked('lifts.geojson');
     if (!fc) {
       try {
-        const j = await (await fetch(wfs('BDTOPO_V3:transport_par_cable', '45.15,6.12,45.32,6.37'))).json();
+        const j = await (await fetch(wfs('BDTOPO_V3:transport_par_cable', '45.84,6.35,45.99,6.54'))).json();
         fc = { type: 'FeatureCollection', features: j.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { n: f.properties.toponyme, k: f.properties.nature } })) };
       } catch (e) { console.warn('lifts', e); }
     }
@@ -416,7 +416,7 @@ async function loadVectors(map) {
     let fc = await baked('pistes.geojson');
     if (!fc) {
       try {
-        const q = '[out:json][timeout:25];way["piste:type"="downhill"](45.15,6.12,45.32,6.37);out geom tags;';
+        const q = '[out:json][timeout:25];way["piste:type"="downhill"](45.84,6.35,45.99,6.54);out geom tags;';
         const j = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
         fc = { type: 'FeatureCollection', features: j.elements.filter(e => e.geometry).map(e => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: e.geometry.map(g => [g.lon, g.lat]) }, properties: { d: e.tags['piste:difficulty'] || '', n: e.tags.name || '' } })) };
       } catch (e) { console.warn('pistes', e); }
