@@ -1,3 +1,5 @@
+> **Moved.** This site is now part of [alps-snow](https://hlantuit.github.io/alps-snow/) (https://hlantuit.github.io/alps-snow/la-clusaz/); this repository only redirects there and is no longer updated. The code and data carry on in https://github.com/hlantuit/alps-snow.
+
 # CLAUDE.md — La Clusaz snow & weather observatory
 
 Read this first. The code comments say the rest.

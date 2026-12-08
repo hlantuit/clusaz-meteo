@@ -1,3 +1,5 @@
+> **Moved.** This site is now part of [alps-snow](https://hlantuit.github.io/alps-snow/) (https://hlantuit.github.io/alps-snow/la-clusaz/); this repository only redirects there and is no longer updated. The code and data carry on in https://github.com/hlantuit/alps-snow.
+
 # La Clusaz — neige & météo
 
 A snow and weather observatory for **La Clusaz (Aravis, Haute-Savoie)**, published as a static site on GitHub Pages. French by default, with an English toggle. It is a sibling of [corbier-meteo](https://github.com/hlantuit/corbier-meteo), adapted to the Aravis.
